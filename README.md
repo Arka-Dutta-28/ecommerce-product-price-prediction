@@ -2,11 +2,11 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/last-commit/Arka-Dutta-28/ecommerce-product-price-prediction?style=for-the-badge" alt="last commit">
-  <img src="https://img.shields.io/badge/Hackathon-Amazon%20ML%20Challenge%202024-orange?style=for-the-badge" alt="Amazon Hackathon">
+  <img src="https://img.shields.io/badge/Hackathon-Amazon%20ML%20Challenge%202025-orange?style=for-the-badge" alt="Amazon Hackathon">
 </p>
 
 <p align="center">
-  <i>A multimodal deep learning pipeline combining vision + language models to predict product prices for Amazon ML Hackathon (October 2024).</i>
+  <i>A multimodal deep learning pipeline combining vision + language models to predict product prices for Amazon ML Hackathon (October 2025).</i>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 ### *A complete multimodal ML pipeline using images + textual descriptions to predict product prices*
 
-📦 **Competition:** Amazon ML Hackathon (October 2024)  
+📦 **Competition:** Amazon ML Hackathon (October 2025)  
 🧠 **Modality:** Image + Text  
 🔍 **Text Processing:** Qwen LLM summarization + BERT embeddings  
 🖼 **Image Processing:** ResNet embeddings  
@@ -68,12 +68,12 @@ A multimodal deep learning approach was essential to leverage both textual seman
 
 The project uses a **four-stage multimodal architecture**:
 
-1️⃣ **Download images & map them to product descriptions + prices**  
-2️⃣ **Summarize text using Qwen LLM**  
-3️⃣ **Generate embeddings:**  
-- **ResNet** for product images  
-- **BERT** for summarized text  
-4️⃣ **Concatenate embeddings → Fully Connected Neural Network** for final price prediction  
+- **Download images & map them to product descriptions + prices**  
+- **Summarize text using Qwen LLM**  
+- **Generate embeddings:**  
+  - **ResNet** for product images  
+  - **BERT** for summarized text  
+- **Concatenate embeddings → Fully Connected Neural Network** for final price prediction  
 
 This fusion of **vision + language** allows the model to capture:
 
@@ -181,7 +181,7 @@ Includes:
 ## 🧮 Training & Loss Functions
 
 ### **Loss:**  
-Only **MSELoss** was used during model training.
+Only **SMAPELoss** was used during model training.
 
 ### **Optimizer:**  
 AdamW
