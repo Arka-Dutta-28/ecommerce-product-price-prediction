@@ -1,0 +1,7 @@
+images
+train_imgs
+test_imgs
+*.csv
+.DS_Store
+dataset
+__pycache__
