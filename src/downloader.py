@@ -31,7 +31,7 @@ async def download_image(session: ClientSession, url: str, filename: str, output
 
 async def download_images_from_csv(
     csv_path: str,
-    output_dir: str = "None",
+    output_dir: str = None,
     url_col: str = "image_link",
     id_col: str = "sample_id",
     max_concurrent: int = MAX_CONCURRENT,

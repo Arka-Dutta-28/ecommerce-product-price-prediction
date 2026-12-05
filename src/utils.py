@@ -49,16 +49,11 @@ def get_image_transforms():
 EPSILON = 1e-6 
 
 class SMAPELoss(nn.Module):
-    """Symmetric Mean Absolute Percentage Error for evaluation."""
-    def __init__(self):
-        super(SMAPELoss, self).__init__()
+    """Symmetric Mean Absolute Percentage Error, as a fraction (multiply by 100 for %).
 
+    Both inputs must be prices on the original scale: apply expm1 to log-price outputs first.
+    """
     def forward(self, y_pred, y_true):
-        # Ensure input is on the original price scale
-        # If your model outputs log(price), convert it back:
-        y_pred = torch.expm1(y_pred) # Assumes log1p was used on target
-        y_true = torch.expm1(y_true) # Assumes log1p was used on target
-
         numerator = torch.abs(y_pred - y_true)
         denominator = (torch.abs(y_true) + torch.abs(y_pred)) / 2
         

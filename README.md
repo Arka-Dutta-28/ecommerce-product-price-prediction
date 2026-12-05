@@ -1,243 +1,55 @@
-<h1 align="center">E-Commerce Multimodal Price Prediction</h1>
+# E-Commerce Multimodal Price Prediction
 
-<p align="center">
-  <img src="https://img.shields.io/github/last-commit/Arka-Dutta-28/ecommerce-product-price-prediction?style=for-the-badge" alt="last commit">
-  <img src="https://img.shields.io/badge/Hackathon-Amazon%20ML%20Challenge%202025-orange?style=for-the-badge" alt="Amazon Hackathon">
-</p>
+Our solution to the **Amazon ML Challenge 2025** (October 2025), built by a team of 4: predict a product's price from its catalogue text and its image.
 
-<p align="center">
-  <i>A multimodal deep learning pipeline combining vision + language models to predict product prices for Amazon ML Hackathon (October 2025).</i>
-</p>
+## Pipeline
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white">
-  <img src="https://img.shields.io/badge/ResNet-000000?style=for-the-badge&logo=pytorch&logoColor=white">
-  <img src="https://img.shields.io/badge/BERT-FFCC00?style=for-the-badge&logo=bert&logoColor=black">
-  <img src="https://img.shields.io/badge/Qwen-5C2D91?style=for-the-badge" alt="Qwen">
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white">
-</p>
+1. **Download images.** `src/downloader.py` fetches every image asynchronously (aiohttp, 100 at a time, 15 s timeout) and saves it as `<sample_id>.jpg`. A failed download is logged and skipped.
+2. **Summarise the text.** Qwen2.5-7B-Instruct, served with vLLM (temperature 0, at most 128 tokens), rewrites each catalogue entry into a short summary of product type, brand, quantity, quality indicators and special features.
+3. **Encode and fuse** (`src/model.py`):
+   - Text: `bert-base-uncased` on the summary (max 256 tokens), pooled output, 768 dimensions.
+   - Image: ResNet-50 pretrained on ImageNet, final layer removed, 2048 dimensions.
+   - Two tabular inputs: a missing-image flag (a missing image becomes an all-zero tensor) and a constant 1.0 placeholder.
+   - Regression head on the 2818-dimensional concatenation: Linear(2818, 1024), ReLU, Dropout(0.3), Linear(1024, 512), ReLU, Linear(512, 1).
+4. **Train** (`src/main.py`): both encoders are fine-tuned end to end with the head. The target is `log(1 + price)` and the loss is MSE on that log scale. AdamW, learning rate 1e-5, batch 256, 5 epochs, 80/20 train/validation split (seed 42).
+5. **Select and predict.** After each epoch the predictions go back to prices with `expm1` and are scored with SMAPE, the competition metric. The checkpoint with the lowest validation SMAPE predicts the test set, and negative predictions are clipped to 0.
 
----
+SMAPE, lower is better:
 
-### *A complete multimodal ML pipeline using images + textual descriptions to predict product prices*
-
-📦 **Competition:** Amazon ML Hackathon (October 2025)  
-🧠 **Modality:** Image + Text  
-🔍 **Text Processing:** Qwen LLM summarization + BERT embeddings  
-🖼 **Image Processing:** ResNet embeddings  
-🔗 **Fusion:** Concatenated embeddings → Fully Connected Neural Network  
-🎯 **Task:** Predict product price  
-
----
-
-# 📑 Table of Contents
-- [Hackathon Context](#-hackathon-context)
-- [Project Overview](#-project-overview)
-- [Multimodal Pipeline Architecture](#-multimodal-pipeline-architecture)
-- [Repository Structure](#-repository-structure)
-- [Data Preparation](#-data-preparation)
-- [Modeling Approach](#-modeling-approach)
-- [Training & Loss Functions](#-training--loss-functions)
-- [Evaluation](#-evaluation)
-- [Tech Stack](#-tech-stack)
-- [License](#-license)
-- [Acknowledgements](#-acknowledgements)
-
----
-
-## 🏆 Hackathon Context
-
-This repository contains the solution submitted to the **Amazon ML Hackathon (Oct 2024)**.
-
-The task was to:
-
-> **Predict product prices using a combination of raw text descriptions and product images.**
-
-The dataset contained:
-
-- Noisy, unstructured text  
-- Missing or broken images  
-- Large variance in categories  
-- Sparse or redundant attributes  
-
-A multimodal deep learning approach was essential to leverage both textual semantics and visual appearance.
-
----
-
-## 📌 Project Overview
-
-The project uses a **four-stage multimodal architecture**:
-
-- **Download images & map them to product descriptions + prices**  
-- **Summarize text using Qwen LLM**  
-- **Generate embeddings:**  
-  - **ResNet** for product images  
-  - **BERT** for summarized text  
-- **Concatenate embeddings → Fully Connected Neural Network** for final price prediction  
-
-This fusion of **vision + language** allows the model to capture:
-
-- Visual product attributes (style, shape, material)  
-- Key textual details (brand, size, features)  
-- Cleaned & compressed semantics via LLM summarization  
-
----
-
-## 🧠 Multimodal Pipeline Architecture
-
-### **1. Data Download & Mapping**
-- Downloads image files from URLs  
-- Maps each image to its corresponding text and price  
-
----
-
-### **2. Text Summarization using Qwen**
-
-Raw product descriptions often contain:
-
-- Vendor spam  
-- Repeated keywords  
-- Emojis, HTML fragments, non-English tokens  
-
-To overcome this, the pipeline uses:
-
-> **Qwen LLM to produce a concise, meaningful summary.**
-
-Summaries dramatically improve text embedding quality.
-
----
-
-### **3. Embedding Extraction**
-
-#### 🖼 **Image Encoder — ResNet**
-- Pretrained ResNet50  
-- Outputs a **2048-d embedding**  
-- Captures color, texture, patterns, product geometry  
-
-#### 📝 **Text Encoder — BERT**
-- Takes Qwen summary as input  
-- Outputs a **768-d semantic embedding**  
-- Encodes essential product characteristics  
-
----
-
-### **4. Multimodal Fusion Layer**
-
-Final input vector:
-
-[Image Embedding (2048) || Text Embedding (768)]
-
-This is fed into a **Fully Connected Neural Network**:
-
-FC → ReLU → FC → ReLU → Output (price)
-
-## 📂 Repository Structure
-
-- **src**/ # Model training codebase
-  - **main.py** : Main training script for training, validation and prediction generation
-  - **model.py** : Multimodal model architecture definition
-  - **downloader.py** : Code to download images from URLs
-  - **utils.py** : Image transformation and data loading utilities, loss functions
-- **requirements.txt** : Python dependencies for the project
-- **README.md** : Project documentation
-- **LICENSE** : Project license information
-- **.gitignore** : Files and directories to ignore in version control
-
-
-
----
-
-## 🧹 Data Preparation
-
-Includes:
-
-- Image downloading with fallback for broken links  
-- Text cleanup + normalization  
-- Qwen summarization of long descriptions  
-- Parallel generation of image and text embeddings  
-- Efficient storage of multimodal vectors  
-
----
-
-## 🤖 Modeling Approach
-
-### **Vision Encoder**
-- **ResNet50 pretrained on ImageNet**  
-- Outputs 2048-D feature vector  
-
-### **Language Encoder**
-- **Qwen** → summarization  
-- **BERT-base** → 768-D embedding  
-
-### **Fusion Network**
-- Input: 2048 + 768
-- Hidden layers: 1024 → 512 → 128
-- Activation: ReLU
-- Output: 1 (price)
-
-
----
-
-## 🧮 Training & Loss Functions
-
-### **Loss:**  
-Only **SMAPELoss** was used during model training.
-
-### **Optimizer:**  
-AdamW
-
-### **Regularization:**  
-- Dropout  
-- Weight decay  
-
----
-
-## 📈 Evaluation
-
-Hackathon results were evaluated using **Symmetric Mean Absolute Percentage Error (SMAPE)**:
-
-### **📌 SMAPE Formula**
 $$
-\text{SMAPE} = \frac{100}{N} \sum_{i=1}^{N}
-\frac{|y_i - \hat{y}_i|}
-{\left(|y_i| + |\hat{y}_i|\right)/2}
+\text{SMAPE} = \frac{100}{N} \sum_{i=1}^{N} \frac{|y_i - \hat{y}_i|}{(|y_i| + |\hat{y}_i|)/2}
 $$
 
+## Repository
 
-### Why SMAPE?
-- Robust to large price variance  
-- Punishes both overestimation + underestimation  
-- Relative error metric ideal for e-commerce datasets  
+| File | Contents |
+|---|---|
+| `src/main.py` | summarisation, dataset, training, validation and test prediction |
+| `src/model.py` | the multimodal model |
+| `src/downloader.py` | asynchronous image download |
+| `src/utils.py` | image transforms and the SMAPE metric |
 
-Visualizations include:
+## Running
 
-- Predicted vs Actual price curves  
-- SMAPE distribution  
-- Error grouping by category  
+The competition data is not included. Put `train.csv` and `test.csv` (columns `sample_id`, `catalog_content`, `image_link`, and `price` for train) in `dataset/`, then run from the repository root:
 
----
+```bash
+pip install -r requirements.txt
+python -m src.main
+```
 
-## 🛠 Tech Stack
+Summarisation needs a GPU that can hold Qwen2.5-7B under vLLM. Predictions are written to `test_out.csv`.
 
-- **Qwen LLM** — text summarization  
-- **ResNet50** — image embeddings  
-- **BERT** — text embeddings  
-- **PyTorch** — model training  
-- **pandas / NumPy** — data handling
+## Fixes made after the competition (December 2026)
 
----
+The submitted version had three bugs, fixed here:
 
-## 📜 License
+- The target was the raw price, but validation and test predictions applied `expm1` as if it were `log(1 + price)`. Training now uses `log1p(price)`.
+- `SMAPELoss` applied `expm1` a second time, so the validation SMAPE overflowed. It now takes prices on the original scale.
+- Test images were read from the training image folder. They now come from `dataset/test_imgs`.
 
-This project is open-source and available under the **MIT License**.
+Training batches are now shuffled. These fixes have not been run on the competition data, so no score is reported for them.
 
----
+## License
 
-## 🙌 Acknowledgements
-
-- **Amazon ML Challenge Team** for designing the problem  
-- **Qwen LLM** for high-quality summarization  
-- **PyTorch Vision** for ResNet  
-- **HuggingFace BERT** for text embeddings  
-
----
+MIT.

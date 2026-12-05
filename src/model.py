@@ -13,7 +13,7 @@ class MultimodalPricePredictor(nn.Module):
         super().__init__()
         
         self.text_encoder =AutoModel.from_pretrained(text_model_name)
-        vision_model = models.__dict__[image_model_name](pretrained=True)
+        vision_model = models.__dict__[image_model_name](weights="DEFAULT")
         self.image_encoder = nn.Sequential(*list(vision_model.children())[:-1])
         
         for param in self.text_encoder.parameters():
