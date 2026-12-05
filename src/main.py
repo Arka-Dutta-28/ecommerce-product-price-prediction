@@ -72,9 +72,8 @@ class ProductDataset(Dataset):
         tabular_features = torch.cat([ipq_feature, missing_image_flag])
 
         if self.training:
-            # log_price = torch.tensor(np.log1p(price), dtype=torch.float)
-            log_price = torch.tensor(price, dtype=torch.float)
-            # log_price = torch.tensor(np.random.randn(1), dtype=torch.float)
+            # The model predicts log(1 + price); expm1 turns it back into a price.
+            log_price = torch.tensor(np.log1p(price), dtype=torch.float)
 
             return (
                 encoding['input_ids'].squeeze(0),
@@ -278,7 +277,7 @@ if __name__ == '__main__':
     train_loader = DataLoader(
         train_dataset,
         batch_size=BATCH_SIZE,
-        shuffle=False,
+        shuffle=True,
         num_workers=4
     )
 
@@ -322,7 +321,7 @@ if __name__ == '__main__':
     model.eval()
     test_sample_ids = list(test_map.keys())
     test_dataset = ProductDataset(test_map, test_sample_ids, tokenizer, image_transforms,
-                                  image_folder=TRAIN_IMAGE_DOWNLOAD_FOLDER, training=False)
+                                  image_folder=TEST_IMAGE_DOWNLOAD_FOLDER, training=False)
     test_loader = DataLoader(
         test_dataset,
         batch_size=BATCH_SIZE,
